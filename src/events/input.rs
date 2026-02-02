@@ -533,6 +533,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
 
                             for new_line in new_lines {
                                 state.lines.push(new_line);
+                                state.update_instance_buffer(); // this is needed only for lines because for circles add_circles does this automatically
                             }
                             for new_circle in new_circles {
                                 state.add_circle(
@@ -699,6 +700,12 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                     }
                 }
 
+                // sketch
+                if !matches!(state.mode, Mode::Selection) {
+                    state.mode = Mode::BoxSelection(position);
+                    print!("box selection");
+                }
+
                 if update {
                     if state.mode == Mode::Delete {
                         state.lines.retain(|line| line.selected != true);
@@ -710,6 +717,30 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                 }
             }
             true
+        }
+
+        // mouse left release
+        WindowEvent::MouseInput {
+            state: ElementState::Released,
+            button: MouseButton::Left,
+            ..
+        } => {
+            if let Mode::BoxSelection(prev_pos) = state.mode {
+                println!("inside box");
+                if let Some(curr_pos) = state.cursor_position {
+                    let min = [prev_pos[0].min(curr_pos[0]), prev_pos[1].min(curr_pos[1])];
+                    let max = [prev_pos[0].max(curr_pos[0]), prev_pos[1].max(curr_pos[1])];
+
+                    if rect_contains(min, max, [0.0, 0.0]) {
+                        println!("works")
+                    }
+                }
+
+                state.mode = Mode::Normal;
+                true
+            } else {
+                false
+            }
         }
 
         // edit text
@@ -850,4 +881,8 @@ pub fn world_to_screen(
     let screen_y = screen_cen.y - (rel_y * log_zoom);
 
     egui::pos2(screen_x, screen_y)
+}
+
+fn rect_contains(min: [f32; 2], max: [f32; 2], p: [f32; 2]) -> bool {
+    min[0] <= p[0] && p[0] <= max[0] && min[1] <= p[1] && p[1] <= max[1]
 }

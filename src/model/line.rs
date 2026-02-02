@@ -158,7 +158,7 @@ impl<'a> LineOps for State<'a> {
                 },
             ],
             // id,
-            thickness: 2.0,
+            thickness: 1.0,
             selected: false,
             del: false,
             is_drawing: is_drawing_flag,

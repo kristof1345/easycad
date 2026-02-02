@@ -73,6 +73,7 @@ enum Mode {
     Normal,
     DrawCircle,
     Selection,
+    BoxSelection([f32; 2]),
     Delete,
     // Measure(Option<[Vertex; 2]>),
     Measure(Option<[f32; 2]>),
@@ -617,6 +618,7 @@ pub async fn run() {
                                 Mode::CreateText => {
                                     state.window.set_cursor_icon(CursorIcon::Crosshair);
                                 }
+                                _ => {}
                             }
                         }
                     }

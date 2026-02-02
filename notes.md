@@ -2,7 +2,8 @@
 
 # Roadmap
 Next features
-- make thickness changeable
+- box selection basics
+- when copying, if esc is pressed the copied item is placed not discarded
 
 
 # Features
