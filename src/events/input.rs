@@ -115,8 +115,11 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                     if state.mode == Mode::Normal {
                         state.mode = Mode::Delete;
                     } else if state.mode == Mode::Selection {
-                        state.lines.retain(|line| line.selected != true);
-                        state.circles.retain(|circle| circle.selected != true);
+                        state.document.lines.retain(|line| line.selected != true);
+                        state
+                            .document
+                            .circles
+                            .retain(|circle| circle.selected != true);
 
                         state.update_instance_buffer();
                         state.update_circle_instance_buffer();
@@ -147,10 +150,10 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                         state.mode,
                         Mode::Selection | Mode::Move(FuncState::Selection)
                     ) {
-                        if state.lines.iter().any(|line| line.selected) {
+                        if state.document.lines.iter().any(|line| line.selected) {
                             state.unselect_lines();
                         }
-                        if state.circles.iter().any(|circle| circle.selected) {
+                        if state.document.circles.iter().any(|circle| circle.selected) {
                             state.unselect_circles();
                         }
                     }
@@ -341,7 +344,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
             ) {
                 state.snap = None;
 
-                for line in &mut state.lines {
+                for line in &mut state.document.lines {
                     if !line.is_drawing {
                         for vertex in line.vertices {
                             let x = vertex.position[0];
@@ -358,7 +361,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                     }
                 }
 
-                let circle_snap_vertexes = flatten_circles_for_snap(&mut state.circles);
+                let circle_snap_vertexes = flatten_circles_for_snap(&mut state.document.circles);
                 for vertex in circle_snap_vertexes {
                     let x = vertex.position[0];
                     let y = vertex.position[1];
@@ -399,12 +402,12 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                 let diff1 = starting_position[0] - world[0];
                 let diff2 = starting_position[1] - world[1];
 
-                for line in &mut state.lines {
+                for line in &mut state.document.lines {
                     if line.selected {
                         line.move_line(diff1, diff2);
                     }
                 }
-                for circle in &mut state.circles {
+                for circle in &mut state.document.circles {
                     if circle.selected {
                         circle.move_circle(diff1, diff2);
                     }
@@ -510,7 +513,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                                 state.mode = Mode::Copy(FuncState::Copy(pos));
                             }
 
-                            for line in &mut state.lines {
+                            for line in &mut state.document.lines {
                                 if line.selected {
                                     let mut new_line = line.clone();
                                     line.selected = false;
@@ -520,7 +523,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                                     new_lines.push(new_line);
                                 }
                             }
-                            for circle in &mut state.circles {
+                            for circle in &mut state.document.circles {
                                 if circle.selected {
                                     let mut new_circle = circle.clone();
                                     circle.selected = false;
@@ -532,7 +535,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                             }
 
                             for new_line in new_lines {
-                                state.lines.push(new_line);
+                                state.document.lines.push(new_line);
                                 state.update_instance_buffer(); // this is needed only for lines because for circles add_circles does this automatically
                             }
                             for new_circle in new_circles {
@@ -560,7 +563,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                                 diff2 = starting_position[1] - position[1];
                             }
 
-                            for line in &mut state.lines {
+                            for line in &mut state.document.lines {
                                 if line.selected {
                                     line.move_line(diff1, diff2);
 
@@ -568,7 +571,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                                     line.is_drawing = false;
                                 }
                             }
-                            for circle in &mut state.circles {
+                            for circle in &mut state.document.circles {
                                 if circle.selected {
                                     circle.move_circle(diff1, diff2);
 
@@ -578,8 +581,11 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                             }
 
                             // todo
-                            state.lines.retain(|line: &Line| line.del != true);
-                            state.circles.retain(|circle: &Circle| circle.del != true);
+                            state.document.lines.retain(|line: &Line| line.del != true);
+                            state
+                                .document
+                                .circles
+                                .retain(|circle: &Circle| circle.del != true);
 
                             state.update_instance_buffer();
                             // state.update_circle_vertex_buffer();
@@ -621,9 +627,9 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                                 None => {}
                             }
 
-                            // println!("{:?}", state.lines);
+                            // println!("{:?}", state.document.lines);
                             state.update_line(snap_or_position, false);
-                            // println!("{:?}", state.lines);
+                            // println!("{:?}", state.document.lines);
                             state.drawing_state = DrawingState::Idle;
                         }
                         _ => {}
@@ -669,7 +675,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
 
                 let treshold = 5.0 / state.camera.zoom;
 
-                for line in &mut state.lines {
+                for line in &mut state.document.lines {
                     let a = line.vertices[0].position;
                     let b = line.vertices[1].position;
 
@@ -685,7 +691,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                     }
                 }
 
-                for circle in &mut state.circles {
+                for circle in &mut state.document.circles {
                     let [cx, cy, ..] = circle.center.position;
                     let rad = circle.radius;
 
@@ -708,8 +714,11 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
 
                 if update {
                     if state.mode == Mode::Delete {
-                        state.lines.retain(|line| line.selected != true);
-                        state.circles.retain(|circle| circle.selected != true);
+                        state.document.lines.retain(|line| line.selected != true);
+                        state
+                            .document
+                            .circles
+                            .retain(|circle| circle.selected != true);
                     }
                     state.update_instance_buffer();
                     // state.update_circle_vertex_buffer();

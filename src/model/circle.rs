@@ -145,7 +145,7 @@ impl<'a> CircleOps for State<'a> {
         del_flag: bool,
         is_drawing: bool,
     ) {
-        self.circles.push({
+        self.document.circles.push({
             Circle {
                 center: Vertex {
                     position: [coordinates[0], coordinates[1], 0.0],
@@ -160,7 +160,7 @@ impl<'a> CircleOps for State<'a> {
         });
 
         if is_drawing {
-            let index = self.circles.len() - 1;
+            let index = self.document.circles.len() - 1;
             self.active_circle_index = Some(index);
         }
 
@@ -172,7 +172,7 @@ impl<'a> CircleOps for State<'a> {
             let world_x = position[0];
             let world_y = position[1];
 
-            let circle = &mut self.circles[i as usize];
+            let circle = &mut self.document.circles[i as usize];
             let center = circle.center;
             let dx = world_x - center.position[0];
             let dy = world_y - center.position[1];
@@ -187,14 +187,14 @@ impl<'a> CircleOps for State<'a> {
     }
 
     fn cancel_drawing_circle(&mut self) {
-        self.circles.pop();
+        self.document.circles.pop();
         self.drawing_state = DrawingState::Idle;
         self.mode = Mode::Normal;
         self.update_circle_instance_buffer();
     }
 
     fn unselect_circles(&mut self) {
-        for circle in &mut self.circles {
+        for circle in &mut self.document.circles {
             if circle.selected {
                 circle.selected = false;
             }

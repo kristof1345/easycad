@@ -146,7 +146,7 @@ impl<'a> LineOps for State<'a> {
         // let id = self.next_line_id;
         // self.next_line_id += 1;
 
-        self.lines.push(Line {
+        self.document.lines.push(Line {
             vertices: [
                 Vertex {
                     position: [start[0], start[1], 0.0],
@@ -165,7 +165,7 @@ impl<'a> LineOps for State<'a> {
         });
 
         if is_drawing_flag {
-            let index = self.lines.len() - 1;
+            let index = self.document.lines.len() - 1;
             self.active_line_index = Some(index);
         }
         // self.active_line_id = Some(id);
@@ -181,7 +181,7 @@ impl<'a> LineOps for State<'a> {
             if let Some(i) = self.active_line_index {
                 // println!("{:?}", self.active_line_index);
                 // println!("{:?}", self.active_line_id);
-                let last_line = &mut self.lines[i as usize];
+                let last_line = &mut self.document.lines[i as usize];
                 // println!("{:?}", last_line);
 
                 last_line.vertices[1] = Vertex {
@@ -197,7 +197,7 @@ impl<'a> LineOps for State<'a> {
             }
         } else if self.mode == Mode::DrawLine(DrawLineMode::Ortho) {
             if let Some(i) = self.active_line_index {
-                let last_line = &mut self.lines[i as usize];
+                let last_line = &mut self.document.lines[i as usize];
                 let prev_vertice = last_line.vertices[0];
 
                 if (prev_vertice.position[0] - world_x).abs()
@@ -228,14 +228,14 @@ impl<'a> LineOps for State<'a> {
 
     // needs to be updated to fit for active lines index
     fn cancel_drawing_line(&mut self) {
-        self.lines.pop();
+        self.document.lines.pop();
         self.drawing_state = DrawingState::Idle;
         self.mode = Mode::Normal;
         self.update_instance_buffer();
     }
 
     fn unselect_lines(&mut self) {
-        for line in &mut self.lines {
+        for line in &mut self.document.lines {
             if line.selected {
                 line.selected = false;
             }

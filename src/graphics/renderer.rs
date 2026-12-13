@@ -70,13 +70,13 @@ pub fn render(state: &mut State) -> Result<(), wgpu::SurfaceError> {
         render_pass.set_pipeline(&state.render_pipeline);
         render_pass.set_vertex_buffer(0, state.instance_buffer.slice(..));
         render_pass.set_bind_group(0, &state.camera_bind_group, &[]);
-        render_pass.draw(0..4, 0..state.lines.len() as u32);
+        render_pass.draw(0..4, 0..state.document.lines.len() as u32);
 
         // circles
         render_pass.set_pipeline(&state.render_pipeline2);
         render_pass.set_bind_group(0, &state.camera_bind_group, &[]);
         render_pass.set_vertex_buffer(0, state.instance_buffer_circle.slice(..));
-        render_pass.draw(0..4, 0..state.circles.len() as u32);
+        render_pass.draw(0..4, 0..state.document.circles.len() as u32);
     }
 
     let screen_descriptor = ScreenDescriptor {
@@ -84,8 +84,8 @@ pub fn render(state: &mut State) -> Result<(), wgpu::SurfaceError> {
         pixels_per_point: state.window().scale_factor() as f32,
     };
 
-    let lines = &mut state.lines;
-    let circles = &mut state.circles;
+    let lines = &mut state.document.lines;
+    let circles = &mut state.document.circles;
 
     let State {
         ui,
@@ -154,7 +154,7 @@ pub fn render(state: &mut State) -> Result<(), wgpu::SurfaceError> {
                     match state.drawing_state {
                         DrawingState::WaitingForSecondPoint(start_pos) => {
                             if let Some(i) = state.active_line_index {
-                                let last_line = &mut state.lines[i as usize];
+                                let last_line = &mut state.document.lines[i as usize];
 
                                 last_line.finish_line_with_length(start_pos, desired_value);
 
@@ -165,7 +165,7 @@ pub fn render(state: &mut State) -> Result<(), wgpu::SurfaceError> {
                         }
                         DrawingState::WaitingForRadius(_start_pos) => {
                             if let Some(i) = state.active_circle_index {
-                                let last_circle = &mut state.circles[i as usize];
+                                let last_circle = &mut state.document.circles[i as usize];
 
                                 last_circle.finish_circle_with_radius(desired_value);
 

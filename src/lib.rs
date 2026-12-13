@@ -18,6 +18,8 @@ use model::circle::CircleOps;
 use model::line::flatten_lines;
 use model::line::Line;
 
+use crate::model::Document;
+
 use compiler::compiler::Compiler;
 
 use egui_wgpu::wgpu::util::DeviceExt;
@@ -117,12 +119,14 @@ struct State<'a> {
     instance_buffer_circle: wgpu::Buffer,
     axis_vertex_buffer: wgpu::Buffer,
 
-    lines: Vec<Line>,
+    // lines and circles are inside this Document
+    document: Document,
+
     // next_line_id: u64,
     active_line_index: Option<usize>,
     active_circle_index: Option<usize>,
 
-    circles: Vec<Circle>,
+    // circles: Vec<Circle>,
     indicators: Vec<Line>,
     num_vertices_indicators: u32,
 
@@ -245,14 +249,14 @@ impl<'a> State<'a> {
             source: wgpu::ShaderSource::Wgsl(include_str!("assets/xy_axis.wgsl").into()),
         });
 
-        let lines = Vec::new();
+        // let lines = Vec::new();
         let instance_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("lines instance buffer"),
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             contents: &[],
         });
 
-        let circles = Vec::new();
+        // let circles = Vec::new();
         let instance_buffer_circle = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("circle instance buffer"),
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
@@ -340,12 +344,14 @@ impl<'a> State<'a> {
             instance_buffer_circle,
             axis_vertex_buffer,
 
-            lines,
+            // lines,
+            document: Document::default(),
+
             // next_line_id: 0,
             active_line_index: None,
             active_circle_index: None,
 
-            circles,
+            // circles,
             indicators,
 
             num_vertices_indicators: 0,
@@ -386,7 +392,7 @@ impl<'a> State<'a> {
                 label: Some("instance buffer"),
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 contents: bytemuck::cast_slice(&flatten_lines_to_instances(
-                    &mut self.lines,
+                    &mut self.document.lines,
                     self.ui.theme.color_scheme,
                 )),
             });
@@ -400,7 +406,7 @@ impl<'a> State<'a> {
                     label: Some("circle instance buffer"),
                     usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                     contents: bytemuck::cast_slice(&flatten_circles_to_instances(
-                        &mut self.circles,
+                        &mut self.document.circles,
                         self.ui.theme.color_scheme,
                         // self.camera.zoom,
                     )),
@@ -465,7 +471,7 @@ impl<'a> State<'a> {
     pub fn save_to_dxf(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         let mut drawing = Drawing::new();
 
-        for line_entity in &self.lines {
+        for line_entity in &self.document.lines {
             let start_position = line_entity.vertices[0].position;
             let end_position = line_entity.vertices[1].position;
 
