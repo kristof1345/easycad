@@ -1,19 +1,14 @@
 // used to compile .cad files
 use crate::model::circle::CircleOps;
 use crate::model::line::LineOps;
+use crate::model::Point2;
 use crate::State;
 use anyhow::{anyhow, Context, Result};
 use std::collections::HashMap;
 
-#[derive(Debug, Clone, Copy)]
-struct Point {
-    x: f64,
-    y: f64,
-}
-
 pub struct Compiler {
     params: HashMap<String, f64>,
-    points: HashMap<String, Point>,
+    points: HashMap<String, Point2>,
 }
 
 impl Compiler {
@@ -61,13 +56,7 @@ impl Compiler {
                 let value_x = self.eval_exp(parts[2])?;
                 let value_y = self.eval_exp(parts[3])?;
 
-                self.points.insert(
-                    name,
-                    Point {
-                        x: value_x,
-                        y: value_y,
-                    },
-                );
+                self.points.insert(name, Point2::new(value_x, value_y));
             }
             // line bottom A B
             "line" => {
