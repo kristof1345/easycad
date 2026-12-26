@@ -145,29 +145,31 @@ pub fn render(state: &mut State) -> Result<(), wgpu::SurfaceError> {
                 state.update_circle_instance_buffer();
             }
             UiAction::Input(value) => {
-                let desired_value: f32 = value.parse().unwrap_or_else(|_err| {
+                let desired_value: f64 = value.parse().unwrap_or_else(|_err| {
                     eprintln!("input values isn't a number that can be parsed into f32");
                     0.0
                 });
 
                 if desired_value > 0.0 {
                     match state.drawing_state {
-                        DrawingState::WaitingForSecondPoint(start_pos) => {
+                        DrawingState::WaitingForSecondPoint(_start_pos) => {
                             if let Some(i) = state.active_line_index {
                                 let last_line = &mut state.document.lines[i as usize];
 
-                                last_line.finish_line_with_length(start_pos, desired_value);
+                                if last_line.set_length(f64::from(desired_value)) {
+                                    last_line.is_drawing = false;
 
-                                state.active_line_index = None;
-                                state.drawing_state = DrawingState::Idle;
-                                state.update_instance_buffer();
+                                    state.active_line_index = None;
+                                    state.drawing_state = DrawingState::Idle;
+                                    state.update_instance_buffer();
+                                }
                             }
                         }
                         DrawingState::WaitingForRadius(_start_pos) => {
                             if let Some(i) = state.active_circle_index {
                                 let last_circle = &mut state.document.circles[i as usize];
 
-                                last_circle.finish_circle_with_radius(desired_value);
+                                last_circle.finish_circle_with_radius(desired_value as f32);
 
                                 state.active_circle_index = None;
                                 state.drawing_state = DrawingState::Idle;

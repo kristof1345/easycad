@@ -1,4 +1,5 @@
 use crate::graphics::gui_elements::ColorScheme;
+use crate::graphics::instance::CircleInstance;
 use crate::graphics::vertex::Vertex;
 use crate::{DrawingState, Mode, State};
 
@@ -12,15 +13,6 @@ pub struct Circle {
     pub thickness: f32,
 }
 
-#[repr(C)]
-#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
-pub struct CircleInstance {
-    pub position: [f32; 3],
-    pub color: [f32; 3],
-    pub radius: f32,
-    pub thickness: f32,
-}
-
 impl Circle {
     pub fn move_circle(&mut self, dx: f32, dy: f32) {
         self.center.position[0] -= dx;
@@ -30,37 +22,6 @@ impl Circle {
     pub fn finish_circle_with_radius(&mut self, radius: f32) {
         self.radius = radius;
         self.is_drawing = false;
-    }
-}
-
-impl CircleInstance {
-    pub fn desc() -> wgpu::VertexBufferLayout<'static> {
-        wgpu::VertexBufferLayout {
-            array_stride: std::mem::size_of::<CircleInstance>() as wgpu::BufferAddress,
-            step_mode: wgpu::VertexStepMode::Instance,
-            attributes: &[
-                wgpu::VertexAttribute {
-                    offset: 0,
-                    shader_location: 0,
-                    format: wgpu::VertexFormat::Float32x3,
-                },
-                wgpu::VertexAttribute {
-                    offset: 12,
-                    shader_location: 1,
-                    format: wgpu::VertexFormat::Float32x3,
-                },
-                wgpu::VertexAttribute {
-                    offset: 24,
-                    shader_location: 2,
-                    format: wgpu::VertexFormat::Float32,
-                },
-                wgpu::VertexAttribute {
-                    offset: 28,
-                    shader_location: 3,
-                    format: wgpu::VertexFormat::Float32,
-                },
-            ],
-        }
     }
 }
 

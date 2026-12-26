@@ -1,126 +1,102 @@
 use crate::graphics::gui_elements::ColorScheme;
+use crate::graphics::instance::LineInstance;
 use crate::graphics::vertex::Vertex;
+use crate::model::Point2;
 use crate::{DrawLineMode, DrawingState, Mode, State};
-use egui_wgpu::wgpu;
 
 // app line struct
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Line {
     // pub id: u64,
-    pub vertices: [Vertex; 2],
+    pub start: Point2,
+    pub end: Point2,
     pub thickness: f32,
     pub selected: bool,
     pub del: bool,
     pub is_drawing: bool,
 }
 
-// GPU Instance struct
-#[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
-pub struct LineInstance {
-    pub start: [f32; 3],
-    pub end: [f32; 3],
-    pub color: [f32; 3],
-    pub thickness: f32,
-}
-
 impl Line {
-    pub fn move_line(&mut self, dx: f32, dy: f32) {
-        for v in &mut self.vertices {
-            v.position[0] -= dx;
-            v.position[1] -= dy;
+    pub fn new(start: Point2, end: Point2) -> Self {
+        Self {
+            start,
+            end,
+            thickness: 1.0,
+            selected: false,
+            del: false,
+            is_drawing: false,
         }
     }
 
-    pub fn finish_line_with_length(&mut self, start_pos: [f32; 2], desired_len: f32) {
-        let end_pos = self.vertices[1].position;
-        let dx = end_pos[0] - start_pos[0];
-        let dy = end_pos[1] - start_pos[1];
-        let length = (dx * dx + dy * dy).sqrt();
-        let scale = desired_len / length;
-        self.vertices[1] = Vertex {
-            position: [start_pos[0] + dx * scale, start_pos[1] + dy * scale, 0.0],
-            color: [1.0, 1.0, 1.0],
-        };
-        self.is_drawing = false;
+    pub fn move_line(&mut self, dx: f64, dy: f64) {
+        self.start = self.start.translated(-dx, -dy);
+        self.end = self.end.translated(-dx, -dy);
     }
 
-    pub fn get_len(&self) -> f32 {
-        let dx = self.vertices[0].position[0] - self.vertices[1].position[0];
-        let dy = self.vertices[0].position[1] - self.vertices[1].position[1];
-        let sum = (dx * dx + dy * dy).sqrt();
-        let rounded = (sum * 1000.0).round() / 1000.0;
-        rounded
-    }
-}
+    pub fn set_length(&mut self, length: f64) -> bool {
+        let current_length = self.length();
 
-impl LineInstance {
-    pub fn desc() -> wgpu::VertexBufferLayout<'static> {
-        wgpu::VertexBufferLayout {
-            array_stride: std::mem::size_of::<LineInstance>() as wgpu::BufferAddress,
-            step_mode: wgpu::VertexStepMode::Instance,
-            attributes: &[
-                // start position
-                wgpu::VertexAttribute {
-                    offset: 0,
-                    shader_location: 0,
-                    format: wgpu::VertexFormat::Float32x3,
-                },
-                // end position
-                wgpu::VertexAttribute {
-                    offset: 12,
-                    shader_location: 1,
-                    format: wgpu::VertexFormat::Float32x3,
-                },
-                // color
-                wgpu::VertexAttribute {
-                    offset: 24,
-                    shader_location: 2,
-                    format: wgpu::VertexFormat::Float32x3,
-                },
-                // thickness
-                wgpu::VertexAttribute {
-                    offset: 36,
-                    shader_location: 3,
-                    format: wgpu::VertexFormat::Float32,
-                },
-            ],
+        if current_length == 0.0
+            || !current_length.is_finite()
+            || !length.is_finite()
+            || length < 0.0
+        {
+            return false;
         }
+
+        let dx = self.end.x - self.start.x;
+        let dy = self.end.y - self.start.y;
+
+        let direction_x = dx / current_length;
+        let direction_y = dy / current_length;
+
+        self.end = self
+            .start
+            .translated(direction_x * length, direction_y * length);
+
+        true
+    }
+
+    pub fn length(&self) -> f64 {
+        self.start.distance_to(self.end)
+    }
+
+    pub fn midpoint(&self) -> Point2 {
+        self.start.midpoint(self.end)
     }
 }
 
 // flatten lines vector into a flat vector of vertices
-pub fn flatten_lines(lines: &mut Vec<Line>, color_scheme: ColorScheme) -> Vec<Vertex> {
-    let mut flat = Vec::new();
+pub fn flatten_lines(lines: &[Line], color_scheme: ColorScheme) -> Vec<Vertex> {
+    let mut vertices = Vec::with_capacity(lines.len() * 2);
 
-    for line in lines.iter_mut() {
-        if line.selected {
-            line.vertices[0].color = [1.0, 0.0, 0.0]; // bright red
-            line.vertices[1].color = [1.0, 0.0, 0.0]; // bright red
+    for line in lines {
+        let color = if line.selected {
+            [1.0, 0.0, 0.0]
         } else if color_scheme == ColorScheme::Light {
-            line.vertices[0].color = [0.0, 0.0, 0.0]; // black
-            line.vertices[1].color = [0.0, 0.0, 0.0]; // black
+            [0.0, 0.0, 0.0]
         } else {
-            line.vertices[0].color = [1.0, 1.0, 1.0]; // white
-            line.vertices[1].color = [1.0, 1.0, 1.0]; // white
+            [1.0, 1.0, 1.0]
+        };
+
+        for point in [line.start, line.end] {
+            vertices.push(Vertex {
+                position: [point.x as f32, point.y as f32, 0.0],
+                color,
+            });
         }
-        flat.push(line.vertices[0]);
-        flat.push(line.vertices[1]);
     }
 
-    flat
+    vertices
 }
 
 // flatten lines into a vec of instances
-pub fn flatten_lines_to_instances(
-    lines: &mut Vec<Line>,
-    color_scheme: ColorScheme,
-) -> Vec<LineInstance> {
+pub fn flatten_lines_to_instances(lines: &[Line], color_scheme: ColorScheme) -> Vec<LineInstance> {
     lines
         .iter()
         .map(|line| LineInstance {
-            start: line.vertices[0].position,
-            end: line.vertices[1].position,
+            start: [line.start.x as f32, line.start.y as f32, 0.0],
+            end: [line.end.x as f32, line.end.y as f32, 0.0],
             color: if line.selected {
                 [1.0, 0.0, 0.0]
             } else if color_scheme == ColorScheme::Light {
@@ -134,93 +110,57 @@ pub fn flatten_lines_to_instances(
 }
 
 pub trait LineOps {
-    fn add_line(&mut self, start: [f32; 2], end: [f32; 2], is_drawing_flag: bool);
-    fn update_line(&mut self, position: [f32; 2], is_drawing_flag: bool);
+    fn add_line(&mut self, start: Point2, end: Point2, is_drawing_flag: bool);
+    fn update_line(&mut self, position: Point2, is_drawing_flag: bool);
     fn cancel_drawing_line(&mut self);
     fn unselect_lines(&mut self);
 }
 
 // add offsets
 impl<'a> LineOps for State<'a> {
-    fn add_line(&mut self, start: [f32; 2], end: [f32; 2], is_drawing_flag: bool) {
-        // let id = self.next_line_id;
-        // self.next_line_id += 1;
+    fn add_line(&mut self, start: Point2, end: Point2, is_drawing_flag: bool) {
+        let mut line = Line::new(start, end);
+        line.is_drawing = is_drawing_flag;
 
-        self.document.lines.push(Line {
-            vertices: [
-                Vertex {
-                    position: [start[0], start[1], 0.0],
-                    color: [1.0, 1.0, 1.0],
-                },
-                Vertex {
-                    position: [end[0], end[1], 0.0],
-                    color: [1.0, 1.0, 1.0],
-                },
-            ],
-            // id,
-            thickness: 1.0,
-            selected: false,
-            del: false,
-            is_drawing: is_drawing_flag,
-        });
+        self.document.lines.push(line);
 
         if is_drawing_flag {
-            let index = self.document.lines.len() - 1;
-            self.active_line_index = Some(index);
+            self.active_line_index = Some(self.document.lines.len() - 1);
         }
-        // self.active_line_id = Some(id);
 
         self.update_instance_buffer();
     }
 
-    fn update_line(&mut self, position: [f32; 2], is_drawing_flag: bool) {
-        let world_x = position[0];
-        let world_y = position[1];
+    fn update_line(&mut self, position: Point2, is_drawing_flag: bool) {
+        let Some(index) = self.active_line_index else {
+            return;
+        };
 
-        if self.mode == Mode::DrawLine(DrawLineMode::Normal) {
-            if let Some(i) = self.active_line_index {
-                // println!("{:?}", self.active_line_index);
-                // println!("{:?}", self.active_line_id);
-                let last_line = &mut self.document.lines[i as usize];
-                // println!("{:?}", last_line);
+        let Some(line) = self.document.lines.get_mut(index) else {
+            return;
+        };
 
-                last_line.vertices[1] = Vertex {
-                    position: [world_x, world_y, 0.0],
-                    color: [1.0, 1.0, 1.0],
-                };
-                last_line.is_drawing = is_drawing_flag;
+        line.end = match self.mode {
+            Mode::DrawLine(DrawLineMode::Normal) => position,
 
-                if !is_drawing_flag {
-                    // self.active_line_id = None;
-                    self.active_line_index = None;
-                }
-            }
-        } else if self.mode == Mode::DrawLine(DrawLineMode::Ortho) {
-            if let Some(i) = self.active_line_index {
-                let last_line = &mut self.document.lines[i as usize];
-                let prev_vertice = last_line.vertices[0];
+            Mode::DrawLine(DrawLineMode::Ortho) => {
+                let dx = (position.x - line.start.x).abs();
+                let dy = (position.y - line.start.y).abs();
 
-                if (prev_vertice.position[0] - world_x).abs()
-                    > (prev_vertice.position[1] - world_y).abs()
-                {
-                    last_line.vertices[1] = Vertex {
-                        position: [world_x, prev_vertice.position[1], 0.0],
-                        color: [1.0, 1.0, 1.0],
-                    };
-                    last_line.is_drawing = is_drawing_flag;
+                if dx > dy {
+                    Point2::new(position.x, line.start.y)
                 } else {
-                    last_line.vertices[1] = Vertex {
-                        position: [prev_vertice.position[0], world_y, 0.0],
-                        color: [1.0, 1.0, 1.0],
-                    };
-                    last_line.is_drawing = is_drawing_flag;
-                }
-
-                if !is_drawing_flag {
-                    // self.active_line_id = None;
-                    self.active_line_index = None;
+                    Point2::new(line.start.x, position.y)
                 }
             }
+
+            _ => return,
+        };
+
+        line.is_drawing = is_drawing_flag;
+
+        if !is_drawing_flag {
+            self.active_line_index = None;
         }
 
         self.update_instance_buffer();
@@ -242,5 +182,98 @@ impl<'a> LineOps for State<'a> {
         }
 
         self.update_instance_buffer();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn creates_line() {
+        let start = Point2::new(10.0, 20.0);
+        let end = Point2::new(30.0, 40.0);
+
+        let line = Line::new(start, end);
+
+        assert_eq!(line.start, start);
+        assert_eq!(line.end, end);
+        assert!(!line.selected);
+        assert!(!line.is_drawing);
+    }
+
+    #[test]
+    fn calculates_length() {
+        let line = Line::new(Point2::ORIGIN, Point2::new(3.0, 4.0));
+
+        assert!((line.length() - 5.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn calculates_midpoint() {
+        let line = Line::new(Point2::new(10.0, 20.0), Point2::new(30.0, 40.0));
+
+        assert_eq!(line.midpoint(), Point2::new(20.0, 30.0));
+    }
+
+    #[test]
+    fn changes_length_without_changing_direction() {
+        let mut line = Line::new(Point2::ORIGIN, Point2::new(3.0, 4.0));
+
+        assert!(line.set_length(10.0));
+
+        assert_eq!(line.start, Point2::ORIGIN);
+        assert!((line.end.x - 6.0).abs() < 1e-10);
+        assert!((line.end.y - 8.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn preserves_start_when_changing_length() {
+        let mut line = Line::new(Point2::new(100.0, 200.0), Point2::new(110.0, 200.0));
+
+        assert!(line.set_length(50.0));
+
+        assert_eq!(line.start, Point2::new(100.0, 200.0));
+        assert_eq!(line.end, Point2::new(150.0, 200.0));
+    }
+
+    #[test]
+    fn rejects_length_change_without_direction() {
+        let mut line = Line::new(Point2::ORIGIN, Point2::ORIGIN);
+
+        assert!(!line.set_length(100.0));
+
+        assert_eq!(line.start, Point2::ORIGIN);
+        assert_eq!(line.end, Point2::ORIGIN);
+    }
+
+    #[test]
+    fn rejects_invalid_lengths() {
+        let mut line = Line::new(Point2::ORIGIN, Point2::new(10.0, 0.0));
+
+        let original = line;
+
+        assert!(!line.set_length(-10.0));
+        assert!(!line.set_length(f64::NAN));
+        assert!(!line.set_length(f64::INFINITY));
+
+        assert_eq!(line, original);
+    }
+
+    #[test]
+    fn does_not_round_length() {
+        let line = Line::new(Point2::ORIGIN, Point2::new(1.0, 1.0));
+
+        assert!((line.length() - std::f64::consts::SQRT_2).abs() < 1e-12);
+    }
+
+    #[test]
+    fn preserves_precision_at_large_coordinates() {
+        let line = Line::new(
+            Point2::new(10_000_000.0, 0.0),
+            Point2::new(10_000_000.001, 0.0),
+        );
+
+        assert!((line.length() - 0.001).abs() < 1e-9);
     }
 }

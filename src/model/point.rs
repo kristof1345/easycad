@@ -4,6 +4,12 @@ pub struct Point2 {
     pub y: f64,
 }
 
+impl From<[f32; 2]> for Point2 {
+    fn from(value: [f32; 2]) -> Self {
+        Self::new(f64::from(value[0]), f64::from(value[1]))
+    }
+}
+
 impl Point2 {
     pub const ORIGIN: Self = Self { x: 0.0, y: 0.0 };
 

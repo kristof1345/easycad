@@ -5,6 +5,7 @@ use crate::model::circle::Circle;
 use crate::model::circle::CircleOps;
 use crate::model::line::Line;
 use crate::model::line::LineOps;
+use crate::model::Point2;
 use crate::DrawLineMode;
 use crate::DrawingState;
 use crate::FuncState;
@@ -163,8 +164,8 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                     state.drawing_state = DrawingState::Idle;
 
                     for indicator in &mut state.indicators {
-                        indicator.vertices[0].position = [0.0, 0.0, 0.0];
-                        indicator.vertices[1].position = [0.0, 0.0, 0.0];
+                        indicator.start = Point2::ORIGIN;
+                        indicator.end = Point2::ORIGIN;
                     }
                 }
                 KeyCode::Enter => {
@@ -344,19 +345,22 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
             ) {
                 state.snap = None;
 
+                let cursor = Point2::from([world[0], world[1]]);
+                let tolerance = f64::from(snap_treshold);
+
                 for line in &mut state.document.lines {
                     if !line.is_drawing {
-                        for vertex in line.vertices {
-                            let x = vertex.position[0];
-                            let y = vertex.position[1];
+                        continue;
+                    }
 
-                            let diffx = x - world[0];
-                            let diffy = y - world[1];
+                    for point in [line.start, line.end] {
+                        let dx = point.x - cursor.x;
+                        let dy = point.y - cursor.y;
 
-                            if diffx.abs() < snap_treshold && diffy.abs() < snap_treshold {
-                                state.snap = Some([x, y]);
-                                break;
-                            }
+                        if dx.abs() < tolerance && dy.abs() < tolerance {
+                            state.snap = Some([point.x as f32, point.y as f32]);
+
+                            break;
                         }
                     }
                 }
@@ -383,15 +387,15 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                     }
                     None => {
                         for indicator in &mut state.indicators {
-                            indicator.vertices[0].position = [0.0, 0.0, 0.0];
-                            indicator.vertices[1].position = [0.0, 0.0, 0.0];
+                            indicator.start = Point2::ORIGIN;
+                            indicator.end = Point2::ORIGIN;
                         }
                     }
                 }
             }
 
             if let DrawingState::WaitingForSecondPoint(_start_pos) = state.drawing_state {
-                state.update_line([world[0], world[1]], true);
+                state.update_line(Point2::from([world[0], world[1]]), true);
             }
             if let DrawingState::WaitingForRadius(_start_pos) = state.drawing_state {
                 state.update_circle([world[0], world[1]], true);
@@ -404,7 +408,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
 
                 for line in &mut state.document.lines {
                     if line.selected {
-                        line.move_line(diff1, diff2);
+                        line.move_line(f64::from(diff1), f64::from(diff2));
                     }
                 }
                 for circle in &mut state.document.circles {
@@ -455,7 +459,8 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
 
                             state.drawing_state =
                                 DrawingState::WaitingForSecondPoint(snap_or_position);
-                            state.add_line(snap_or_position, snap_or_position, true);
+                            let point = Point2::from(snap_or_position);
+                            state.add_line(point, point, true);
                         }
                         Mode::DrawCircle => {
                             let mut snap_or_position: [f32; 2] = position;
@@ -565,7 +570,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
 
                             for line in &mut state.document.lines {
                                 if line.selected {
-                                    line.move_line(diff1, diff2);
+                                    line.move_line(f64::from(diff1), f64::from(diff2));
 
                                     line.selected = false;
                                     line.is_drawing = false;
@@ -594,8 +599,8 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                             state.mode = Mode::Normal;
 
                             for indicator in &mut state.indicators {
-                                indicator.vertices[0].position = [0.0, 0.0, 0.0];
-                                indicator.vertices[1].position = [0.0, 0.0, 0.0];
+                                indicator.start = Point2::ORIGIN;
+                                indicator.end = Point2::ORIGIN;
                             }
                         }
                         Mode::CreateText => {
@@ -628,7 +633,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                             }
 
                             // println!("{:?}", state.document.lines);
-                            state.update_line(snap_or_position, false);
+                            state.update_line(snap_or_position.into(), false);
                             // println!("{:?}", state.document.lines);
                             state.drawing_state = DrawingState::Idle;
                         }
@@ -676,11 +681,17 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                 let treshold = 5.0 / state.camera.zoom;
 
                 for line in &mut state.document.lines {
-                    let a = line.vertices[0].position;
-                    let b = line.vertices[1].position;
+                    let a = line.start;
+                    let b = line.end;
 
-                    let d =
-                        point_segment_distance(position[0], position[1], a[0], a[1], b[0], b[1]);
+                    let d = point_segment_distance(
+                        position[0],
+                        position[1],
+                        a.x as f32,
+                        a.y as f32,
+                        b.x as f32,
+                        b.y as f32,
+                    );
 
                     if d < treshold && !line.selected {
                         if !matches!(state.mode, Mode::Move(_) | Mode::Copy(_) | Mode::Delete) {

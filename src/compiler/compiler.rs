@@ -73,11 +73,7 @@ impl Compiler {
                     anyhow!("Error on line {line_num}. Unknown point: {}", parts[3])
                 })?;
 
-                state.add_line(
-                    [p1.x as f32, p1.y as f32],
-                    [p2.x as f32, p2.y as f32],
-                    false,
-                );
+                state.add_line(*p1, *p2, false);
             }
             // circle name point radius
             "circle" => {

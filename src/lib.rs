@@ -13,12 +13,13 @@ use graphics::gui;
 use graphics::pipeline::Pipeline;
 use graphics::renderer;
 use graphics::vertex::Vertex;
-use model::circle::Circle;
+// use model::circle::Circle;
 use model::circle::CircleOps;
 use model::line::flatten_lines;
 use model::line::Line;
 
 use crate::model::Document;
+use crate::model::Point2;
 
 use compiler::compiler::Compiler;
 
@@ -307,23 +308,7 @@ impl<'a> State<'a> {
         let dragging = false;
 
         for _i in 0..4 {
-            indicators.push(Line {
-                vertices: [
-                    Vertex {
-                        position: [0.0, 0.0, 0.0],
-                        color: [1.0, 1.0, 1.0],
-                    },
-                    Vertex {
-                        position: [0.0, 0.0, 0.0],
-                        color: [1.0, 1.0, 1.0],
-                    },
-                ],
-                // id: i,
-                thickness: 1.0,
-                selected: false,
-                del: false,
-                is_drawing: false,
-            });
+            indicators.push(Line::new(Point2::ORIGIN, Point2::ORIGIN));
         }
 
         Self {
@@ -392,7 +377,7 @@ impl<'a> State<'a> {
                 label: Some("instance buffer"),
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 contents: bytemuck::cast_slice(&flatten_lines_to_instances(
-                    &mut self.document.lines,
+                    &self.document.lines,
                     self.ui.theme.color_scheme,
                 )),
             });
@@ -452,10 +437,15 @@ impl<'a> State<'a> {
                 _ => return,
             };
 
-            self.indicators[i].vertices[0].position[0] = base_x + dx1 * treshold;
-            self.indicators[i].vertices[0].position[1] = base_y + dy1 * treshold;
-            self.indicators[i].vertices[1].position[0] = base_x + dx2 * treshold;
-            self.indicators[i].vertices[1].position[1] = base_y + dy2 * treshold;
+            self.indicators[i].start = Point2::new(
+                (base_x + dx1 * treshold) as f64,
+                (base_y + dy1 * treshold) as f64,
+            );
+
+            self.indicators[i].end = Point2::new(
+                (base_x + dx2 * treshold) as f64,
+                (base_y + dy2 * treshold) as f64,
+            )
         }
     }
 
@@ -471,16 +461,13 @@ impl<'a> State<'a> {
     pub fn save_to_dxf(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         let mut drawing = Drawing::new();
 
-        for line_entity in &self.document.lines {
-            let start_position = line_entity.vertices[0].position;
-            let end_position = line_entity.vertices[1].position;
+        for line in &self.document.lines {
+            let start = dxf::Point::new(line.start.x, line.start.y, 0.0);
+            let end = dxf::Point::new(line.end.x, line.end.y, 0.0);
 
-            let line = dxf::entities::Line::new(
-                dxf::Point::new(start_position[0] as f64, start_position[1] as f64, 0.0),
-                dxf::Point::new(end_position[0] as f64, end_position[1] as f64, 0.0),
-            );
+            let entity = dxf::entities::Line::new(start, end);
 
-            drawing.add_entity(Entity::new(EntityType::Line(line)));
+            drawing.add_entity(Entity::new(EntityType::Line(entity)));
         }
 
         drawing.save_file("C:/Users/krist/Desktop/test.dxf")?;
@@ -519,8 +506,8 @@ impl<'a> State<'a> {
             match e.specific {
                 EntityType::Line(ref line) => {
                     self.add_line(
-                        [line.p1.x as f32, line.p1.y as f32],
-                        [line.p2.x as f32, line.p2.y as f32],
+                        Point2::new(line.p1.x, line.p1.y),
+                        Point2::new(line.p2.x, line.p2.y),
                         false,
                     );
                 }

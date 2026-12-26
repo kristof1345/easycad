@@ -1,4 +1,4 @@
-use crate::model::{circle::CircleInstance, line::LineInstance};
+use super::instance::{CircleInstance, LineInstance};
 use crate::Vertex;
 use egui_wgpu::wgpu;
 use wgpu::{BindGroupLayout, Device, ShaderModule, SurfaceConfiguration};

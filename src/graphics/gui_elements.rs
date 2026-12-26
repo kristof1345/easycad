@@ -493,49 +493,38 @@ impl UiState {
                                 ui.end_row();
 
                                 ui.label("Length");
-                                let mut line_len = sel_line[0].get_len();
+                                let mut line_len = sel_line[0].length();
                                 if ui
                                     .add(egui::DragValue::new(&mut line_len).speed(0.1))
                                     .changed()
                                 {
-                                    let start_pos = [
-                                        sel_line[0].vertices[0].position[0],
-                                        sel_line[0].vertices[0].position[1],
-                                    ];
-                                    sel_line[0].finish_line_with_length(start_pos, line_len);
+                                    // let start_pos = [sel_line[0].start.x, sel_line[0].start.y];
+                                    sel_line[0].set_length(line_len);
                                     changed = true;
                                 }
                                 ui.end_row();
 
                                 ui.label("Start X coordinate");
                                 changed |= ui
-                                    .add(egui::DragValue::new(
-                                        &mut sel_line[0].vertices[0].position[0],
-                                    ))
+                                    .add(egui::DragValue::new(&mut sel_line[0].start.x))
                                     .changed();
                                 ui.end_row();
 
                                 ui.label("Start Y coordinate");
                                 changed |= ui
-                                    .add(egui::DragValue::new(
-                                        &mut sel_line[0].vertices[0].position[1],
-                                    ))
+                                    .add(egui::DragValue::new(&mut sel_line[0].start.y))
                                     .changed();
                                 ui.end_row();
 
                                 ui.label("End X coordinate");
                                 changed |= ui
-                                    .add(egui::DragValue::new(
-                                        &mut sel_line[0].vertices[1].position[0],
-                                    ))
+                                    .add(egui::DragValue::new(&mut sel_line[0].end.x))
                                     .changed();
                                 ui.end_row();
 
                                 ui.label("End Y coordinate");
                                 changed |= ui
-                                    .add(egui::DragValue::new(
-                                        &mut sel_line[0].vertices[1].position[1],
-                                    ))
+                                    .add(egui::DragValue::new(&mut sel_line[0].end.y))
                                     .changed();
                                 ui.end_row();
                             } else if obj_type == "Line" && sel_line.len() > 1 {
@@ -553,48 +542,33 @@ impl UiState {
                                 ui.end_row();
 
                                 ui.label("Length");
-                                let mut line_len = sel_line[0].get_len();
+                                let mut line_len = sel_line[0].length();
                                 if ui
                                     .add(egui::DragValue::new(&mut line_len).speed(0.1))
                                     .changed()
                                 {
                                     for line in &mut sel_line {
-                                        let start_pos = [
-                                            line.vertices[0].position[0],
-                                            line.vertices[0].position[1],
-                                        ];
-                                        line.finish_line_with_length(start_pos, line_len);
+                                        // let start_pos = [line.start.x, line.start.y];
+                                        line.set_length(line_len);
                                     }
                                     changed = true;
                                 }
                                 ui.end_row();
 
                                 ui.label("Start X coordinate");
-                                ui.label(format!(
-                                    "{:.3}",
-                                    &mut sel_line[0].vertices[0].position[0]
-                                ));
+                                ui.label(format!("{:.3}", &mut sel_line[0].start.x));
                                 ui.end_row();
 
                                 ui.label("Start Y coordinate");
-                                ui.label(format!(
-                                    "{:.3}",
-                                    &mut sel_line[0].vertices[0].position[1]
-                                ));
+                                ui.label(format!("{:.3}", &mut sel_line[0].start.y));
                                 ui.end_row();
 
                                 ui.label("End X coordinate");
-                                ui.label(format!(
-                                    "{:.3}",
-                                    &mut sel_line[0].vertices[1].position[0]
-                                ));
+                                ui.label(format!("{:.3}", &mut sel_line[0].end.x));
                                 ui.end_row();
 
                                 ui.label("End Y coordinate");
-                                ui.label(format!(
-                                    "{:.3}",
-                                    &mut sel_line[0].vertices[1].position[1]
-                                ));
+                                ui.label(format!("{:.3}", &mut sel_line[0].end.y));
                                 ui.end_row();
                             }
 
