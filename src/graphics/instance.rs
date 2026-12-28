@@ -43,7 +43,7 @@ impl LineInstance {
 }
 
 #[repr(C)]
-#[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+#[derive(Copy, Clone, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct CircleInstance {
     pub position: [f32; 3],
     pub color: [f32; 3],

@@ -5,21 +5,15 @@ mod events;
 mod graphics;
 mod model;
 
-use crate::model::circle::flatten_circles_to_instances;
-use crate::model::line::flatten_lines_to_instances;
 use events::input;
-use graphics::camera;
-use graphics::gui;
+use graphics::conversions::{circles_to_instances, lines_to_instances, lines_to_vertices};
 use graphics::pipeline::Pipeline;
-use graphics::renderer;
 use graphics::vertex::Vertex;
-// use model::circle::Circle;
+use graphics::{camera, gui, renderer};
 use model::circle::CircleOps;
-use model::line::flatten_lines;
 use model::line::Line;
 
-use crate::model::Document;
-use crate::model::Point2;
+use crate::model::{Document, Point2};
 
 use compiler::compiler::Compiler;
 
@@ -42,8 +36,7 @@ use dxf::Drawing;
 use std::fs;
 use std::time::Instant as OtherInstant;
 
-use crate::graphics::gui_elements::ColorScheme;
-use crate::graphics::gui_elements::UiState;
+use crate::graphics::gui_elements::{ColorScheme, UiState};
 
 const AXIS_COORDINATES: [Vertex; 4] = [
     Vertex {
@@ -376,7 +369,7 @@ impl<'a> State<'a> {
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("instance buffer"),
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                contents: bytemuck::cast_slice(&flatten_lines_to_instances(
+                contents: bytemuck::cast_slice(&lines_to_instances(
                     &self.document.lines,
                     self.ui.theme.color_scheme,
                 )),
@@ -390,16 +383,15 @@ impl<'a> State<'a> {
                 .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                     label: Some("circle instance buffer"),
                     usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                    contents: bytemuck::cast_slice(&flatten_circles_to_instances(
+                    contents: bytemuck::cast_slice(&circles_to_instances(
                         &self.document.circles,
                         self.ui.theme.color_scheme,
-                        // self.camera.zoom,
                     )),
                 });
     }
 
     pub fn update_axis_vertex_buffer(&mut self) {
-        let flat_indicators = flatten_lines(&mut self.indicators, self.ui.theme.color_scheme);
+        let flat_indicators = lines_to_vertices(&self.indicators, self.ui.theme.color_scheme);
 
         let mut out = Vec::with_capacity(4 + flat_indicators.len());
         if self.ui.axis_active {

@@ -1,5 +1,5 @@
-use crate::graphics::gui_elements::ColorScheme;
-use crate::graphics::instance::CircleInstance;
+// use crate::graphics::gui_elements::ColorScheme;
+// use crate::graphics::instance::CircleInstance;
 use crate::model::Point2;
 use crate::{DrawingState, Mode, State};
 
@@ -81,29 +81,6 @@ pub trait CircleOps {
     fn update_circle(&mut self, position: Point2, is_drawing: bool);
     fn cancel_drawing_circle(&mut self);
     fn unselect_circles(&mut self);
-}
-
-// flatten vector of circles into flat vector of vertices
-pub fn flatten_circles_to_instances(
-    circles: &[Circle],
-    color_scheme: ColorScheme,
-    // zoom: f32,
-) -> Vec<CircleInstance> {
-    circles
-        .iter()
-        .map(|circle| CircleInstance {
-            position: [circle.center.x as f32, circle.center.y as f32, 0.0],
-            color: if circle.selected {
-                [1.0, 0.0, 0.0]
-            } else if color_scheme == ColorScheme::Light {
-                [0.0, 0.0, 0.0]
-            } else {
-                [1.0, 1.0, 1.0]
-            },
-            radius: circle.radius as f32,
-            thickness: circle.thickness,
-        })
-        .collect()
 }
 
 impl<'a> CircleOps for State<'a> {

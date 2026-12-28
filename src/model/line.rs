@@ -1,6 +1,6 @@
-use crate::graphics::gui_elements::ColorScheme;
-use crate::graphics::instance::LineInstance;
-use crate::graphics::vertex::Vertex;
+// use crate::graphics::gui_elements::ColorScheme;
+// use crate::graphics::instance::LineInstance;
+// use crate::graphics::vertex::Vertex;
 use crate::model::Point2;
 use crate::{DrawLineMode, DrawingState, Mode, State};
 
@@ -64,49 +64,6 @@ impl Line {
     pub fn midpoint(&self) -> Point2 {
         self.start.midpoint(self.end)
     }
-}
-
-// flatten lines vector into a flat vector of vertices
-pub fn flatten_lines(lines: &[Line], color_scheme: ColorScheme) -> Vec<Vertex> {
-    let mut vertices = Vec::with_capacity(lines.len() * 2);
-
-    for line in lines {
-        let color = if line.selected {
-            [1.0, 0.0, 0.0]
-        } else if color_scheme == ColorScheme::Light {
-            [0.0, 0.0, 0.0]
-        } else {
-            [1.0, 1.0, 1.0]
-        };
-
-        for point in [line.start, line.end] {
-            vertices.push(Vertex {
-                position: [point.x as f32, point.y as f32, 0.0],
-                color,
-            });
-        }
-    }
-
-    vertices
-}
-
-// flatten lines into a vec of instances
-pub fn flatten_lines_to_instances(lines: &[Line], color_scheme: ColorScheme) -> Vec<LineInstance> {
-    lines
-        .iter()
-        .map(|line| LineInstance {
-            start: [line.start.x as f32, line.start.y as f32, 0.0],
-            end: [line.end.x as f32, line.end.y as f32, 0.0],
-            color: if line.selected {
-                [1.0, 0.0, 0.0]
-            } else if color_scheme == ColorScheme::Light {
-                [0.0, 0.0, 0.0]
-            } else {
-                [1.0, 1.0, 1.0]
-            },
-            thickness: line.thickness,
-        })
-        .collect()
 }
 
 pub trait LineOps {
