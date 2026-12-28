@@ -584,23 +584,23 @@ impl UiState {
 
                                 ui.label("Radius");
                                 changed |= ui
-                                    .add(egui::DragValue::new(&mut sel_circle[0].radius).speed(0.1))
+                                    .add(
+                                        egui::DragValue::new(&mut sel_circle[0].radius)
+                                            .speed(0.1)
+                                            .clamp_range(0.0..=f64::MAX),
+                                    )
                                     .changed();
                                 ui.end_row();
 
                                 ui.label("Start X coordinate");
                                 changed |= ui
-                                    .add(egui::DragValue::new(
-                                        &mut sel_circle[0].center.position[0],
-                                    ))
+                                    .add(egui::DragValue::new(&mut sel_circle[0].center.x))
                                     .changed();
                                 ui.end_row();
 
                                 ui.label("Start Y coordinate");
                                 changed |= ui
-                                    .add(egui::DragValue::new(
-                                        &mut sel_circle[0].center.position[1],
-                                    ))
+                                    .add(egui::DragValue::new(&mut sel_circle[0].center.y))
                                     .changed();
                                 ui.end_row();
                             } else if obj_type == "Circle" && sel_circle.len() > 1 {
@@ -624,18 +624,18 @@ impl UiState {
                                     .changed()
                                 {
                                     for circle in &mut sel_circle {
-                                        circle.radius = radius;
+                                        circle.set_radius(radius);
                                     }
                                     changed = true;
                                 }
                                 ui.end_row();
 
                                 ui.label("Start X coordinate");
-                                ui.label(format!("{:.3}", &mut sel_circle[0].center.position[0]));
+                                ui.label(format!("{:.3}", &mut sel_circle[0].center.x));
                                 ui.end_row();
 
                                 ui.label("Start Y coordinate");
-                                ui.label(format!("{:.3}", &mut sel_circle[0].center.position[1]));
+                                ui.label(format!("{:.3}", &mut sel_circle[0].center.y));
                                 ui.end_row();
                             }
 

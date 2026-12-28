@@ -1,6 +1,6 @@
 use crate::graphics::camera::Camera;
 use crate::graphics::gui_elements::{Text, UiMode};
-use crate::model::circle::flatten_circles_for_snap;
+// use crate::model::circle::flatten_circles_for_snap;
 use crate::model::circle::Circle;
 use crate::model::circle::CircleOps;
 use crate::model::line::Line;
@@ -349,6 +349,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                 let tolerance = f64::from(snap_treshold);
 
                 for line in &mut state.document.lines {
+                    // try it without !
                     if !line.is_drawing {
                         continue;
                     }
@@ -365,17 +366,20 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                     }
                 }
 
-                let circle_snap_vertexes = flatten_circles_for_snap(&mut state.document.circles);
-                for vertex in circle_snap_vertexes {
-                    let x = vertex.position[0];
-                    let y = vertex.position[1];
+                for circle in &mut state.document.circles {
+                    // try it without !
+                    if !circle.is_drawing {
+                        continue;
+                    }
 
-                    let diffx = x - world[0];
-                    let diffy = y - world[1];
+                    for point in circle.snap_points() {
+                        let dx = point.x - cursor.x;
+                        let dy = point.y - cursor.y;
 
-                    if diffx.abs() < snap_treshold && diffy.abs() < snap_treshold {
-                        state.snap = Some([x, y]);
-                        break;
+                        if dx.abs() < tolerance && dy.abs() < tolerance {
+                            state.snap = Some([point.x as f32, point.y as f32]);
+                            break;
+                        }
                     }
                 }
 
@@ -398,17 +402,17 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                 state.update_line(Point2::from([world[0], world[1]]), true);
             }
             if let DrawingState::WaitingForRadius(_start_pos) = state.drawing_state {
-                state.update_circle([world[0], world[1]], true);
+                state.update_circle(Point2::from([world[0], world[1]]), true);
             }
             if let Mode::Move(FuncState::Move(starting_position))
             | Mode::Copy(FuncState::Copy(starting_position)) = state.mode
             {
-                let diff1 = starting_position[0] - world[0];
-                let diff2 = starting_position[1] - world[1];
+                let diff1 = f64::from(starting_position[0] - world[0]);
+                let diff2 = f64::from(starting_position[1] - world[1]);
 
                 for line in &mut state.document.lines {
                     if line.selected {
-                        line.move_line(f64::from(diff1), f64::from(diff2));
+                        line.move_line(diff1, diff2);
                     }
                 }
                 for circle in &mut state.document.circles {
@@ -473,14 +477,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                             }
 
                             state.drawing_state = DrawingState::WaitingForRadius(snap_or_position);
-                            state.add_circle(
-                                snap_or_position,
-                                0.0,
-                                [1.0, 1.0, 1.0],
-                                false,
-                                false,
-                                true,
-                            );
+                            state.add_circle(snap_or_position.into(), 0.0, true);
                         }
                         Mode::Measure(first_pos) => {
                             let snap_or_pos = state.snap.unwrap_or_else(|| position);
@@ -544,28 +541,22 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                                 state.update_instance_buffer(); // this is needed only for lines because for circles add_circles does this automatically
                             }
                             for new_circle in new_circles {
-                                state.add_circle(
-                                    [new_circle.center.position[0], new_circle.center.position[1]],
-                                    new_circle.radius,
-                                    new_circle.center.color,
-                                    new_circle.selected,
-                                    new_circle.del,
-                                    new_circle.is_drawing,
-                                );
+                                state.document.circles.push(new_circle);
+                                state.update_circle_instance_buffer();
                             }
                         }
                         // second click: move the selected objects "HERE"
                         Mode::Move(FuncState::Move(starting_position))
                         | Mode::Copy(FuncState::Copy(starting_position)) => {
-                            let diff1: f32;
-                            let diff2: f32;
+                            let diff1: f64;
+                            let diff2: f64;
 
                             if let Some(snap_pos) = state.snap {
-                                diff1 = starting_position[0] - snap_pos[0];
-                                diff2 = starting_position[1] - snap_pos[1];
+                                diff1 = f64::from(starting_position[0] - snap_pos[0]);
+                                diff2 = f64::from(starting_position[1] - snap_pos[1]);
                             } else {
-                                diff1 = starting_position[0] - position[0];
-                                diff2 = starting_position[1] - position[1];
+                                diff1 = f64::from(starting_position[0] - position[0]);
+                                diff2 = f64::from(starting_position[1] - position[1]);
                             }
 
                             for line in &mut state.document.lines {
@@ -650,7 +641,7 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                                 None => {}
                             }
 
-                            state.update_circle(snap_or_position, false);
+                            state.update_circle(snap_or_position.into(), false);
                             state.drawing_state = DrawingState::Idle;
                         }
                         _ => {}
@@ -703,12 +694,11 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                 }
 
                 for circle in &mut state.document.circles {
-                    let [cx, cy, ..] = circle.center.position;
-                    let rad = circle.radius;
+                    let point = Point2::from([position[0], position[1]]);
 
-                    let d = circle_hit(position[0], position[1], cx, cy, rad);
+                    let d = circle.distance_to(point);
 
-                    if d < treshold && !circle.selected {
+                    if d < f64::from(treshold) && !circle.selected {
                         if !matches!(state.mode, Mode::Move(_) | Mode::Copy(_) | Mode::Delete) {
                             state.mode = Mode::Selection;
                         }
@@ -862,13 +852,13 @@ fn point_segment_distance(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) 
     (dx * dx + dy * dy).sqrt()
 }
 
-fn circle_hit(px: f32, py: f32, cx: f32, cy: f32, r: f32) -> f32 {
-    let dx = px - cx;
-    let dy = py - cy;
-    let dist = (dx * dx + dy * dy).sqrt();
-
-    (dist - r).abs()
-}
+// fn circle_hit(px: f32, py: f32, cx: f32, cy: f32, r: f32) -> f32 {
+//     let dx = px - cx;
+//     let dy = py - cy;
+//     let dist = (dx * dx + dy * dy).sqrt();
+//
+//     (dist - r).abs()
+// }
 
 pub fn screen_to_world(
     screen_x: f32,

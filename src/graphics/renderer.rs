@@ -169,11 +169,13 @@ pub fn render(state: &mut State) -> Result<(), wgpu::SurfaceError> {
                             if let Some(i) = state.active_circle_index {
                                 let last_circle = &mut state.document.circles[i as usize];
 
-                                last_circle.finish_circle_with_radius(desired_value as f32);
+                                if last_circle.set_radius(desired_value) {
+                                    last_circle.is_drawing = false;
 
-                                state.active_circle_index = None;
-                                state.drawing_state = DrawingState::Idle;
-                                state.update_circle_instance_buffer();
+                                    state.active_circle_index = None;
+                                    state.drawing_state = DrawingState::Idle;
+                                    state.update_circle_instance_buffer();
+                                }
                             }
                         }
                         DrawingState::Idle => {}

@@ -88,14 +88,13 @@ impl Compiler {
                 })?;
                 let radius = self.eval_exp(parts[3])?;
 
-                state.add_circle(
-                    [center.x as f32, center.y as f32],
-                    radius as f32,
-                    [1.0, 1.0, 1.0],
-                    false,
-                    false,
-                    false,
-                );
+                if !radius.is_finite() || radius <= 0.0 {
+                    return Err(anyhow!(
+                        "Error on line {line_num}. Circle radius must be positive and finite."
+                    ));
+                }
+
+                state.add_circle(*center, radius, false);
             }
             _ => {}
         }

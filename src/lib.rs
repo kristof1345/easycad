@@ -391,7 +391,7 @@ impl<'a> State<'a> {
                     label: Some("circle instance buffer"),
                     usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                     contents: bytemuck::cast_slice(&flatten_circles_to_instances(
-                        &mut self.document.circles,
+                        &self.document.circles,
                         self.ui.theme.color_scheme,
                         // self.camera.zoom,
                     )),
@@ -513,11 +513,8 @@ impl<'a> State<'a> {
                 }
                 EntityType::Circle(ref circle) => {
                     self.add_circle(
-                        [circle.center.x as f32, circle.center.y as f32],
-                        circle.radius as f32,
-                        [1.0, 1.0, 1.0],
-                        false,
-                        false,
+                        Point2::new(circle.center.x, circle.center.y),
+                        circle.radius,
                         false,
                     );
                 }
