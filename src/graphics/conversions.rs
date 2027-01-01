@@ -12,7 +12,6 @@ const SELECTED_COLOR: [f32; 3] = [1.0, 0.0, 0.0];
 const LIGHT_COLOR: [f32; 3] = [0.0, 0.0, 0.0];
 const DARK_COLOR: [f32; 3] = [1.0, 1.0, 1.0];
 
-// flatten lines vector into a flat vector of vertices
 pub(crate) fn lines_to_vertices(lines: &[Line], color_scheme: ColorScheme) -> Vec<Vertex> {
     let mut vertices = Vec::with_capacity(lines.len() * 2);
 
@@ -28,7 +27,6 @@ pub(crate) fn lines_to_vertices(lines: &[Line], color_scheme: ColorScheme) -> Ve
     vertices
 }
 
-// flatten lines into a vec of instances
 pub(crate) fn lines_to_instances(lines: &[Line], color_scheme: ColorScheme) -> Vec<LineInstance> {
     lines
         .iter()
@@ -41,11 +39,9 @@ pub(crate) fn lines_to_instances(lines: &[Line], color_scheme: ColorScheme) -> V
         .collect()
 }
 
-// flatten vector of circles into flat vector of vertices
 pub(crate) fn circles_to_instances(
     circles: &[Circle],
     color_scheme: ColorScheme,
-    // zoom: f32,
 ) -> Vec<CircleInstance> {
     circles
         .iter()

@@ -5,3 +5,6 @@ pub mod point;
 
 pub use document::Document;
 pub use point::Point2;
+
+#[cfg(test)]
+mod test_utils;

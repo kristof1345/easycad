@@ -1,6 +1,3 @@
-// use crate::graphics::gui_elements::ColorScheme;
-// use crate::graphics::instance::LineInstance;
-// use crate::graphics::vertex::Vertex;
 use crate::model::Point2;
 use crate::{DrawLineMode, DrawingState, Mode, State};
 
@@ -232,5 +229,51 @@ mod tests {
         );
 
         assert!((line.length() - 0.001).abs() < 1e-9);
+    }
+
+    #[test]
+    fn reversing_preserves_length() {
+        let line = Line::new(Point2::ORIGIN, Point2::new(3.0, 4.0));
+        let line2 = Line::new(Point2::new(3.0, 4.0), Point2::ORIGIN);
+
+        assert_eq!(line.length(), line2.length());
+    }
+
+    #[test]
+    fn midpoint_is_equidistant() {
+        let line = Line::new(Point2::ORIGIN, Point2::new(3.0, 4.0));
+        let mid = line.midpoint();
+
+        assert_eq!(line.start.distance_to(mid), mid.distance_to(line.end));
+        assert_eq!(line.start.distance_to(mid), line.length() / 2.0);
+    }
+
+    #[test]
+    fn translation_preserves_len() {
+        let mut line = Line::new(Point2::ORIGIN, Point2::new(3.0, 4.0));
+        let len = line.length();
+
+        line.move_line(10.0, 20.0);
+
+        assert_ne!(line.start, Point2::ORIGIN);
+        assert_eq!(line.length(), len);
+    }
+
+    #[test]
+    fn changing_length_with_negative_direction() {
+        let mut line = Line::new(Point2::new(10.0, 10.0), Point2::new(7.0, 6.0));
+        line.set_length(10.0);
+
+        assert_eq!(line.end, Point2::new(4.0, 2.0));
+    }
+
+    #[test]
+    fn set_length_to_zero() {
+        let mut line = Line::new(Point2::ORIGIN, Point2::new(5.0, 6.0));
+
+        assert!(line.set_length(0.0));
+        assert_eq!(line.end, Point2::ORIGIN);
+        assert_eq!(line.start, Point2::ORIGIN);
+        assert!(!line.set_length(10.0));
     }
 }

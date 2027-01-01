@@ -86,4 +86,47 @@ mod tests {
 
         assert!((a.distance_to(b) - 0.001).abs() < 1e-9);
     }
+
+    #[test]
+    fn distance_equals() {
+        let a = Point2::new(20.0, 40.0);
+        let b = Point2::new(10.0, -50.0);
+        let c = Point2::new(-10.0, -30.0);
+
+        assert_eq!(a.distance_to(b), b.distance_to(a));
+        assert_eq!(b.distance_to(c), c.distance_to(b));
+        assert_eq!(c.distance_to(a), a.distance_to(c));
+    }
+
+    #[test]
+    fn midpoint_equals() {
+        let a = Point2::new(20.0, 40.0);
+        let b = Point2::new(10.0, -50.0);
+        let c = Point2::new(-10.0, -30.0);
+
+        assert_eq!(a.midpoint(b), b.midpoint(a));
+        assert_eq!(b.midpoint(c), c.midpoint(b));
+        assert_eq!(c.midpoint(a), a.midpoint(c));
+    }
+
+    #[test]
+    fn translation_is_reversible() {
+        let a = Point2::new(20.0, 40.0);
+        let translated = a.translated(10.0, 20.0);
+
+        assert_eq!(translated.translated(-10.0, -20.0), a);
+    }
+
+    #[test]
+    fn translation_preserves_distance() {
+        let a = Point2::new(20.0, 40.0);
+        let b = Point2::new(30.0, 50.0);
+        let dist = a.distance_to(b);
+
+        let ax = a.translated(10.0, 30.0);
+        let bx = b.translated(10.0, 30.0);
+        let distx = ax.distance_to(bx);
+
+        assert_eq!(dist, distx);
+    }
 }

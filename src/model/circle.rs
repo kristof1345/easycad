@@ -1,5 +1,3 @@
-// use crate::graphics::gui_elements::ColorScheme;
-// use crate::graphics::instance::CircleInstance;
 use crate::model::Point2;
 use crate::{DrawingState, Mode, State};
 
@@ -138,6 +136,8 @@ impl<'a> CircleOps for State<'a> {
 
 #[cfg(test)]
 mod tests {
+    use crate::model::test_utils::assert_approx_eq;
+
     use super::*;
     use std::f64::consts::PI;
 
@@ -232,5 +232,63 @@ mod tests {
         circle.set_radius_from_point(Point2::new(10_000_000.001, 0.0));
 
         assert!((circle.radius - 0.001).abs() < 1e-9);
+    }
+
+    #[test]
+    fn moving_preserves_radius() {
+        let center = Point2::ORIGIN;
+        let mut circle = Circle::new(center, 4.0);
+
+        circle.move_circle(5.0, 5.0);
+
+        assert_ne!(circle.center, center);
+        assert_eq!(circle.radius, 4.0);
+    }
+
+    #[test]
+    fn moving_preserves_area() {
+        let center = Point2::ORIGIN;
+        let mut circle = Circle::new(center, 4.0);
+        let area = circle.area();
+
+        circle.move_circle(5.0, 5.0);
+
+        assert_ne!(circle.center, center);
+        assert_eq!(circle.area(), area);
+    }
+
+    #[test]
+    fn quadrants_lie_on_circumference() {
+        let center = Point2::ORIGIN;
+        let circle = Circle::new(center, 4.0);
+
+        for quadrant in circle.quadrant_points() {
+            assert_eq!(circle.center.distance_to(quadrant), circle.radius);
+        }
+    }
+
+    #[test]
+    fn distance_to_quadrants_is_zero() {
+        let center = Point2::ORIGIN;
+        let circle = Circle::new(center, 4.0);
+
+        for quadrant in circle.quadrant_points() {
+            assert_approx_eq(circle.distance_to(quadrant), 0.0);
+        }
+    }
+
+    #[test]
+    fn zero_radius() {
+        let center = Point2::ORIGIN;
+        let mut circle = Circle::new(center, 0.0);
+
+        assert_eq!(circle.radius, 0.0);
+        assert_eq!(circle.circumference(), 0.0);
+        assert_eq!(circle.area(), 0.0);
+        for quadrant in circle.quadrant_points() {
+            assert_eq!(circle.center.distance_to(quadrant), 0.0);
+        }
+
+        assert!(circle.set_radius(10.0));
     }
 }
