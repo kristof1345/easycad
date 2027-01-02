@@ -76,10 +76,10 @@ impl<'a> LineOps for State<'a> {
         let mut line = Line::new(start, end);
         line.is_drawing = is_drawing_flag;
 
-        self.document.lines.push(line);
+        let index = self.document.add_line(line);
 
         if is_drawing_flag {
-            self.active_line_index = Some(self.document.lines.len() - 1);
+            self.active_line_index = Some(index);
         }
 
         self.update_instance_buffer();

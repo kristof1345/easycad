@@ -537,11 +537,11 @@ pub fn handle_input(state: &mut State, event: &WindowEvent) -> bool {
                             }
 
                             for new_line in new_lines {
-                                state.document.lines.push(new_line);
+                                state.document.add_line(new_line);
                                 state.update_instance_buffer(); // this is needed only for lines because for circles add_circles does this automatically
                             }
                             for new_circle in new_circles {
-                                state.document.circles.push(new_circle);
+                                state.document.add_circle(new_circle);
                                 state.update_circle_instance_buffer();
                             }
                         }

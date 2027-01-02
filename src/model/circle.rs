@@ -86,10 +86,10 @@ impl<'a> CircleOps for State<'a> {
         let mut circle = Circle::new(center, radius);
         circle.is_drawing = is_drawing;
 
-        self.document.circles.push(circle);
+        let index = self.document.add_circle(circle);
 
         if is_drawing {
-            self.active_circle_index = Some(self.document.circles.len() - 1);
+            self.active_circle_index = Some(index);
         }
 
         self.update_circle_instance_buffer();
